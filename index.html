@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学习进度追踪器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        accent: '#8B5CF6',
+                        dark: '#1E293B',
+                        light: '#F8FAFC'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            }
+            .progress-animation {
+                transition: width 1s ease-in-out;
+            }
+            .input-focus {
+                @apply focus:ring-2 focus:ring-primary/50 focus:border-primary focus:outline-none;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-light to-gray-100 min-h-screen font-sans text-dark">
+    <!-- 顶部导航 -->
+    <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-graduation-cap text-primary text-2xl"></i>
+                <h1 class="text-xl md:text-2xl font-bold text-dark">学习进度追踪器</h1>
+            </div>
+            <div class="text-gray-500 text-sm">
+                <span id="current-date"></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="container mx-auto px-4 py-8 md:py-12 max-w-4xl">
+        <!-- 欢迎信息 -->
+        <div class="text-center mb-10">
+            <h2 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold text-dark mb-2">掌握你的学习节奏</h2>
+            <p class="text-gray-600 max-w-2xl mx-auto">轻松追踪学习进度，科学规划学习时间，让你的学习更有效率</p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-8">
+            <!-- 进度条展示卡片 -->
+            <div class="bg-white rounded-xl p-6 card-shadow transform hover:-translate-y-1 transition-all duration-300">
+                <div class="flex items-center mb-4">
+                    <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mr-3">
+                        <i class="fa fa-bar-chart text-primary"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold">学习进度</h3>
+                </div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label for="total-courses" class="block text-sm font-medium text-gray-700 mb-1">课程总数量</label>
+                        <input type="number" id="total-courses" min="1" 
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus"
+                               placeholder="输入总课程数">
+                    </div>
+                    
+                    <div>
+                        <label for="completed-courses" class="block text-sm font-medium text-gray-700 mb-1">已完成课程数量</label>
+                        <input type="number" id="completed-courses" min="0" 
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus"
+                               placeholder="输入已完成数量">
+                    </div>
+                    
+                    <button id="update-progress" 
+                            class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-2 px-4 rounded-lg transition-all duration-300 flex items-center justify-center">
+                        <i class="fa fa-refresh mr-2"></i> 更新进度
+                    </button>
+                </div>
+                
+                <!-- 进度条显示区域 -->
+                <div id="progress-display" class="mt-6 hidden">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span>完成进度</span>
+                        <span id="progress-percentage" class="font-semibold">0%</span>
+                    </div>
+                    <div class="h-4 bg-gray-200 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-primary to-accent rounded-full progress-animation" style="width: 0%"></div>
+                    </div>
+                    <p id="progress-text" class="mt-2 text-sm text-gray-600 text-center"></p>
+                </div>
+            </div>
+
+            <!-- 完成时间计算卡片 -->
+            <div class="bg-white rounded-xl p-6 card-shadow transform hover:-translate-y-1 transition-all duration-300">
+                <div class="flex items-center mb-4">
+                    <div class="w-10 h-10 rounded-full bg-secondary/10 flex items-center justify-center mr-3">
+                        <i class="fa fa-calendar-check-o text-secondary"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold">完成时间计算</h3>
+                </div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label for="remaining-courses" class="block text-sm font-medium text-gray-700 mb-1">剩余课程数量</label>
+                        <input type="number" id="remaining-courses" min="0" 
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus bg-gray-50"
+                               placeholder="自动计算" readonly>
+                    </div>
+                    
+                    <div>
+                        <label for="daily-progress" class="block text-sm font-medium text-gray-700 mb-1">每日学习课程数</label>
+                        <input type="number" id="daily-progress" min="1" step="0.5" 
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus"
+                               placeholder="例如：1.5">
+                    </div>
+                    
+                    <button id="calculate-days" 
+                            class="w-full bg-secondary hover:bg-secondary/90 text-white font-medium py-2 px-4 rounded-lg transition-all duration-300 flex items-center justify-center">
+                        <i class="fa fa-calculator mr-2"></i> 计算所需天数
+                    </button>
+                </div>
+                
+                <!-- 计算结果显示区域 -->
+                <div id="result-display" class="mt-6 hidden">
+                    <div class="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                        <h4 class="font-medium text-center mb-2">预计完成时间</h4>
+                        <p id="days-result" class="text-center text-xl font-bold text-secondary"></p>
+                        <p id="completion-date" class="text-center text-sm text-gray-600 mt-2"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 学习统计卡片 -->
+        <div class="mt-8 bg-white rounded-xl p-6 card-shadow">
+            <div class="flex items-center mb-6">
+                <div class="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center mr-3">
+                    <i class="fa fa-line-chart text-accent"></i>
+                </div>
+                <h3 class="text-xl font-semibold">学习统计</h3>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                <div class="p-4 bg-gray-50 rounded-lg">
+                    <p class="text-sm text-gray-500 mb-1">总课程数</p>
+                    <p id="stats-total" class="text-2xl font-bold">--</p>
+                </div>
+                <div class="p-4 bg-gray-50 rounded-lg">
+                    <p class="text-sm text-gray-500 mb-1">已完成</p>
+                    <p id="stats-completed" class="text-2xl font-bold text-primary">--</p>
+                </div>
+                <div class="p-4 bg-gray-50 rounded-lg">
+                    <p class="text-sm text-gray-500 mb-1">完成率</p>
+                    <p id="stats-rate" class="text-2xl font-bold text-accent">--</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-white/80 py-6 mt-12">
+        <div class="container mx-auto px-4 text-center text-sm">
+            <p>学习进度追踪器 &copy; <span id="current-year"></span> | 让学习更有规划</p>
+        </div>
+    </footer>
+
+    <script>
+        // 设置当前日期和年份
+        const setDates = () => {
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('current-date').textContent = now.toLocaleDateString('zh-CN', options);
+            document.getElementById('current-year').textContent = now.getFullYear();
+        };
+        
+        // 实时更新剩余课程数量
+        const updateRemainingCourses = () => {
+            const totalCourses = parseInt(document.getElementById('total-courses').value) || 0;
+            const completedCourses = parseInt(document.getElementById('completed-courses').value) || 0;
+            
+            // 计算剩余课程，确保不为负数
+            let remaining = totalCourses - completedCourses;
+            remaining = Math.max(remaining, 0);
+            
+            // 更新剩余课程输入框
+            document.getElementById('remaining-courses').value = remaining;
+        };
+        
+        // 更新进度条
+        const updateProgress = () => {
+            const totalCourses = parseInt(document.getElementById('total-courses').value) || 0;
+            const completedCourses = parseInt(document.getElementById('completed-courses').value) || 0;
+            
+            // 验证输入
+            if (totalCourses <= 0) {
+                alert('请输入有效的总课程数量（大于0）');
+                return;
+            }
+            
+            if (completedCourses < 0) {
+                alert('已完成课程数量不能为负数');
+                return;
+            }
+            
+            if (completedCourses > totalCourses) {
+                alert('已完成课程数量不能超过总课程数量');
+                return;
+            }
+            
+            // 计算百分比
+            const percentage = Math.round((completedCourses / totalCourses) * 100);
+            
+            // 更新UI
+            document.getElementById('progress-display').classList.remove('hidden');
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+            document.getElementById('progress-percentage').textContent = `${percentage}%`;
+            document.getElementById('progress-text').textContent = 
+                `已完成 ${completedCourses} 门，共 ${totalCourses} 门课程`;
+                
+            // 更新统计数据
+            updateStats(totalCourses, completedCourses);
+        };
+        
+        // 计算所需天数
+        const calculateDays = () => {
+            const remainingCourses = parseFloat(document.getElementById('remaining-courses').value) || 0;
+            const dailyProgress = parseFloat(document.getElementById('daily-progress').value) || 0;
+            
+            // 验证输入
+            if (remainingCourses < 0) {
+                alert('剩余课程数量不能为负数');
+                return;
+            }
+            
+            if (dailyProgress <= 0) {
+                alert('每日学习课程数必须大于0');
+                return;
+            }
+            
+            // 计算天数（向上取整）
+            const daysNeeded = Math.ceil(remainingCourses / dailyProgress);
+            
+            // 计算预计完成日期
+            const now = new Date();
+            now.setDate(now.getDate() + daysNeeded);
+            const completionOptions = { year: 'numeric', month: 'long', day: 'numeric' };
+            const completionDate = now.toLocaleDateString('zh-CN', completionOptions);
+            
+            // 更新UI
+            document.getElementById('result-display').classList.remove('hidden');
+            document.getElementById('days-result').textContent = `${daysNeeded} 天`;
+            document.getElementById('completion-date').textContent = `预计完成日期: ${completionDate}`;
+        };
+        
+        // 更新统计数据
+        const updateStats = (total, completed) => {
+            document.getElementById('stats-total').textContent = total;
+            document.getElementById('stats-completed').textContent = completed;
+            
+            const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+            document.getElementById('stats-rate').textContent = `${percentage}%`;
+        };
+        
+        // 事件监听
+        document.addEventListener('DOMContentLoaded', () => {
+            setDates();
+            
+            // 为总课程数和已完成课程数添加实时更新剩余课程的监听器
+            document.getElementById('total-courses').addEventListener('input', updateRemainingCourses);
+            document.getElementById('completed-courses').addEventListener('input', updateRemainingCourses);
+            
+            document.getElementById('update-progress').addEventListener('click', updateProgress);
+            document.getElementById('calculate-days').addEventListener('click', calculateDays);
+            
+            // 支持回车键提交
+            document.getElementById('total-courses').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') updateProgress();
+            });
+            
+            document.getElementById('completed-courses').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') updateProgress();
+            });
+            
+            document.getElementById('daily-progress').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') calculateDays();
+            });
+        });
+    </script>
+</body>
+</html>
